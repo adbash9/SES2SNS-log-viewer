@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SES/SNS Email Log Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        .input-section {
+            padding: 30px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+        }
+
+        .output-section {
+            padding: 30px;
+            background: white;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn-container {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #ff9a9e, #fecfef);
+            color: #333;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .parsed-content {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            background: #f8f9fa;
+        }
+
+        .email-section {
+            margin-bottom: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-content {
+            padding: 20px;
+        }
+
+        .header-item {
+            display: flex;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .header-key {
+            font-weight: 600;
+            color: #2c3e50;
+            min-width: 120px;
+            flex-shrink: 0;
+        }
+
+        .header-value {
+            color: #34495e;
+            word-break: break-all;
+        }
+
+        .body-content {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            border-left: 4px solid #667eea;
+        }
+
+        .sample-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .sample-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #ffecd2, #fcb69f);
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .sample-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-section {
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: linear-gradient(135deg, #ff9a9e, #fecfef);
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 SES/SNS Email Log Viewer</h1>
+            <p>Parse and beautify your email logs, delivery reports, and raw emails instantly!</p>
+            <p>By-Anil Das!</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <div class="section-title">
+                    <div class="icon">📧</div>
+                    Paste Raw Email/Log Data
+                </div>
+                
+                <textarea id="rawInput" placeholder="Paste your raw email content, SES logs, SNS notifications, or email headers here...
+
+Example formats supported:
+- Raw email with headers
+- SES delivery/bounce logs
+- SNS notification JSON
+- Email source code
+- SMTP logs"></textarea>
+
+                <div class="btn-container">
+                    <button class="btn btn-primary" onclick="parseEmail()">
+                        🔍 Parse & Display
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearAll()">
+                        🗑️ Clear All
+                    </button>
+                </div>
+
+                <div class="sample-buttons">
+                    <button class="sample-btn" onclick="loadSample('raw')">📧 Raw Email</button>
+                    <button class="sample-btn" onclick="loadSample('ses')">📊 SES Log</button>
+                    <button class="sample-btn" onclick="loadSample('sns')">🔔 SNS Notification</button>
+                    <button class="sample-btn" onclick="loadSample('bounce')">⚠️ Bounce Report</button>
+                </div>
+
+                <div class="error-message" id="errorMessage"></div>
+            </div>
+
+            <div class="output-section">
+                <div class="section-title">
+                    <div class="icon">✨</div>
+                    Parsed Email Content
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Parsing your email data...</p>
+                </div>
+
+                <div id="parsedOutput">
+                    <div style="text-align: center; padding: 60px 20px; color: #7f8c8d;">
+                        <div style="font-size: 4em; margin-bottom: 20px;">📬</div>
+                        <h3>Ready to parse your email data!</h3>
+                        <p>Paste your raw email content on the left and click "Parse & Display"</p>
+                    </div>
+                </div>
+
+                <div class="stats" id="emailStats" style="display: none;">
+                    <div class="stat-card">
+                        <div class="stat-number" id="headerCount">0</div>
+                        <div class="stat-label">Headers</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="bodySize">0</div>
+                        <div class="stat-label">Body Size (KB)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="attachmentCount">0</div>
+                        <div class="stat-label">Attachments</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const samples = {
+            raw: `From: sender@example.com
+To: recipient@example.com
+Subject: Test Email Subject
+Date: Mon, 1 Jan 2024 12:00:00 +0000
+Message-ID: <123456@example.com>
+Content-Type: text/html; charset=UTF-8
+X-SES-Message-ID: 0123456789abcdef
+X-SES-Configuration-Set: my-config-set
+
+<!DOCTYPE html>
+<html>
+<body>
+<h1>Hello World!</h1>
+<p>This is a test email with HTML content.</p>
+<p>Best regards,<br>Your Team</p>
+</body>
+</html>`,
+            
+            ses: `{
+  "eventType": "delivery",
+  "mail": {
+    "timestamp": "2024-01-01T12:00:00.000Z",
+    "source": "sender@example.com",
+    "messageId": "0123456789abcdef",
+    "destination": ["recipient@example.com"],
+    "headersTruncated": false,
+    "headers": [
+      {"name": "From", "value": "sender@example.com"},
+      {"name": "To", "value": "recipient@example.com"},
+      {"name": "Subject", "value": "Test Email Subject"}
+    ],
+    "commonHeaders": {
+      "from": ["sender@example.com"],
+      "to": ["recipient@example.com"],
+      "subject": "Test Email Subject"
+    }
+  },
+  "delivery": {
+    "timestamp": "2024-01-01T12:00:30.000Z",
+    "processingTimeMillis": 1500,
+    "recipients": ["recipient@example.com"],
+    "smtpResponse": "250 2.0.0 OK 1234567890 abc123def456",
+    "reportingMTA": "a8-70.smtp-out.amazonses.com"
+  }
+}`,
+            
+            sns: `{
+  "Type": "Notification",
+  "MessageId": "abc123-def456-ghi789",
+  "TopicArn": "arn:aws:sns:us-east-1:123456789:ses-notifications",
+  "Subject": "Amazon SES Email Event",
+  "Message": "{\\"eventType\\":\\"bounce\\",\\"bounce\\":{\\"bounceType\\":\\"Permanent\\",\\"bounceSubType\\":\\"General\\",\\"bouncedRecipients\\":[{\\"emailAddress\\":\\"invalid@example.com\\",\\"status\\":\\"5.1.1\\",\\"action\\":\\"failed\\",\\"diagnosticCode\\":\\"smtp; 550 5.1.1 User unknown\\"}]}}",
+  "Timestamp": "2024-01-01T12:00:00.000Z"
+}`,
+            
+            bounce: `{
+  "eventType": "bounce",
+  "bounce": {
+    "bounceType": "Permanent",
+    "bounceSubType": "General",
+    "bouncedRecipients": [
+      {
+        "emailAddress": "invalid@example.com",
+        "status": "5.1.1",
+        "action": "failed",
+        "diagnosticCode": "smtp; 550 5.1.1 User unknown"
+      }
+    ],
+    "timestamp": "2024-01-01T12:00:00.000Z",
+    "feedbackId": "bounce-feedback-123",
+    "reportingMTA": "dsn; a8-70.smtp-out.amazonses.com"
+  },
+  "mail": {
+    "timestamp": "2024-01-01T11:59:00.000Z",
+    "source": "sender@example.com",
+    "messageId": "bounce-message-123",
+    "destination": ["invalid@example.com"]
+  }
+}`
+        };
+
+        function loadSample(type) {
+            document.getElementById('rawInput').value = samples[type];
+            parseEmail();
+        }
+
+        function clearAll() {
+            document.getElementById('rawInput').value = '';
+            document.getElementById('parsedOutput').innerHTML = `
+                <div style="text-align: center; padding: 60px 20px; color: #7f8c8d;">
+                    <div style="font-size: 4em; margin-bottom: 20px;">📬</div>
+                    <h3>Ready to parse your email data!</h3>
+                    <p>Paste your raw email content on the left and click "Parse & Display"</p>
+                </div>
+            `;
+            document.getElementById('emailStats').style.display = 'none';
+            hideError();
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('parsedOutput').innerHTML = '';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function parseEmail() {
+            const rawInput = document.getElementById('rawInput').value.trim();
+            
+            if (!rawInput) {
+                showError('Please paste some email data first!');
+                return;
+            }
+
+            hideError();
+            showLoading();
+
+            // Simulate processing delay for better UX
+            setTimeout(() => {
+                try {
+                    let parsedData;
+
+                    // Try to parse as JSON first (SES/SNS logs)
+                    if (rawInput.startsWith('{')) {
+                        parsedData = parseJsonLog(rawInput);
+                    } else {
+                        // Parse as raw email
+                        parsedData = parseRawEmail(rawInput);
+                    }
+
+                    displayParsedData(parsedData);
+                    updateStats(parsedData);
+                    hideLoading();
+                } catch (error) {
+                    hideLoading();
+                    showError('Error parsing email data: ' + error.message);
+                    console.error('Parse error:', error);
+                }
+            }, 800);
+        }
+
+        function parseJsonLog(jsonString) {
+            const data = JSON.parse(jsonString);
+            const result = {
+                type: 'json',
+                sections: []
+            };
+
+            // Handle SNS notification
+            if (data.Type === 'Notification') {
+                result.sections.push({
+                    title: '📬 SNS Notification Details',
+                    headers: {
+                        'Message ID': data.MessageId,
+                        'Topic ARN': data.TopicArn,
+                        'Subject': data.Subject,
+                        'Timestamp': data.Timestamp
+                    }
+                });
+
+                // Parse inner message if it's JSON
+                try {
+                    const innerMessage = JSON.parse(data.Message);
+                    result.sections.push({
+                        title: '📊 Inner Message Content',
+                        headers: flattenObject(innerMessage)
+                    });
+                } catch (e) {
+                    result.sections.push({
+                        title: '📄 Message Content',
+                        body: data.Message
+                    });
+                }
+            } else {
+                // Handle SES logs or other JSON
+                result.sections.push({
+                    title: '📊 Event Details',
+                    headers: flattenObject(data)
+                });
+            }
+
+            return result;
+        }
+
+        function parseRawEmail(rawEmail) {
+            const lines = rawEmail.split('\n');
+            const result = {
+                type: 'email',
+                sections: []
+            };
+
+            let headerEnd = -1;
+            const headers = {};
+
+            // Parse headers
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                
+                if (line.trim() === '') {
+                    headerEnd = i;
+                    break;
+                }
+
+                // Check if line starts with whitespace (continuation)
+                if (line.match(/^\s/) && Object.keys(headers).length > 0) {
+                    const lastKey = Object.keys(headers).pop();
+                    headers[lastKey] += ' ' + line.trim();
+                } else if (line.includes(':')) {
+                    const colonIndex = line.indexOf(':');
+                    const key = line.substring(0, colonIndex).trim();
+                    const value = line.substring(colonIndex + 1).trim();
+                    headers[key] = value;
+                }
+            }
+
+            // Add headers section
+            if (Object.keys(headers).length > 0) {
+                result.sections.push({
+                    title: '📋 Email Headers',
+                    headers: headers
+                });
+            }
+
+            // Parse body
+            if (headerEnd > -1 && headerEnd < lines.length - 1) {
+                const body = lines.slice(headerEnd + 1).join('\n').trim();
+                if (body) {
+                    result.sections.push({
+                        title: '📄 Email Body',
+                        body: body
+                    });
+                }
+            }
+
+            return result;
+        }
+
+        function flattenObject(obj, prefix = '') {
+            const flattened = {};
+            
+            for (let key in obj) {
+                if (obj.hasOwnProperty(key)) {
+                    const newKey = prefix ? `${prefix}.${key}` : key;
+                    
+                    if (typeof obj[key] === 'object' && obj[key] !== null && !Array.isArray(obj[key])) {
+                        Object.assign(flattened, flattenObject(obj[key], newKey));
+                    } else {
+                        flattened[newKey] = Array.isArray(obj[key]) ? 
+                            obj[key].join(', ') : 
+                            String(obj[key]);
+                    }
+                }
+            }
+            
+            return flattened;
+        }
+
+        function displayParsedData(data) {
+            let html = '';
+
+            data.sections.forEach(section => {
+                html += `<div class="email-section">`;
+                html += `<div class="section-header">${section.title}</div>`;
+                html += `<div class="section-content">`;
+
+                if (section.headers) {
+                    Object.entries(section.headers).forEach(([key, value]) => {
+                        html += `
+                            <div class="header-item">
+                                <div class="header-key">${key}:</div>
+                                <div class="header-value">${value}</div>
+                            </div>
+                        `;
+                    });
+                }
+
+                if (section.body) {
+                    html += `<div class="body-content">${section.body}</div>`;
+                }
+
+                html += `</div></div>`;
+            });
+
+            document.getElementById('parsedOutput').innerHTML = html;
+        }
+
+        function updateStats(data) {
+            let headerCount = 0;
+            let bodySize = 0;
+            let attachmentCount = 0;
+
+            data.sections.forEach(section => {
+                if (section.headers) {
+                    headerCount += Object.keys(section.headers).length;
+                }
+                if (section.body) {
+                    bodySize += section.body.length;
+                }
+            });
+
+            document.getElementById('headerCount').textContent = headerCount;
+            document.getElementById('bodySize').textContent = Math.round(bodySize / 1024 * 100) / 100;
+            document.getElementById('attachmentCount').textContent = attachmentCount;
+            document.getElementById('emailStats').style.display = 'grid';
+        }
+
+        // Auto-parse on paste
+        document.getElementById('rawInput').addEventListener('paste', function() {
+            setTimeout(() => {
+                if (this.value.trim()) {
+                    parseEmail();
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
